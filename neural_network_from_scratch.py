@@ -94,7 +94,7 @@ if __name__ == "__main__":
 
 
 class NeuralNetwork:
-    def __init__(self, input_size, hidden_layers, output_size, activation="sigmoid", learning_rate=0.1):
+    def __init__(self, input_size, hidden_layers, output_size, activation="sigmoid"):
         self.input_size = input_size
         self.hidden_layers = hidden_layers
         self.output_size = output_size
