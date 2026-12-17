@@ -93,6 +93,12 @@ class NeuralNetwork:
         self.activation = activation
         self.z_values = []
 
+        # smaller weights help the network learn better
+        if activation == "relu":
+            scale = np.sqrt(2)
+        else:
+            scale = 1
+
         layer_sizes = [input_size] + hidden_layers + [output_size]
 
         self.weights = []
@@ -102,7 +108,7 @@ class NeuralNetwork:
             next_layer_size = layer_sizes[i + 1]
             prev_layer_size = layer_sizes[i]
 
-            w = np.random.randn(prev_layer_size, next_layer_size)
+            w = np.random.randn(prev_layer_size, next_layer_size) * scale / np.sqrt(prev_layer_size)
             self.weights.append(w)
 
             b = np.zeros((1, next_layer_size))
