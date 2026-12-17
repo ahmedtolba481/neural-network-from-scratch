@@ -84,12 +84,6 @@ def load_data(show_eda=True, seed=42):
     return X[train], Y[train], X[val], Y[val], X[test], Y[test]
 
 
-if __name__ == "__main__":
-    X_train, Y_train, X_val, Y_val, X_test, Y_test = load_data()
-    print("Train:", X_train.shape, Y_train.shape)
-    print("Val:  ", X_val.shape, Y_val.shape)
-    print("Test: ", X_test.shape, Y_test.shape)
-
 
 class NeuralNetwork:
     def __init__(self, input_size, hidden_layers, output_size, activation="sigmoid"):
@@ -181,3 +175,138 @@ class NeuralNetwork:
             if it % 100 == 0:
                 print(f"iteration {it}: loss = {loss:.4f}")
         return losses
+
+    def predict(self, X):
+        if X.ndim == 1:
+            X = X.reshape(1, -1)
+
+        output = self.forward(X)
+        predictions = np.argmax(output, axis=1)
+
+        if len(predictions) == 1:
+            print("Predicted digit:", predictions[0])
+
+        return predictions
+
+    def accuracy(self, X, Y):
+        predictions = self.predict(X)
+        actual = np.argmax(Y, axis=1)
+        return np.mean(predictions == actual) * 100
+
+
+def evaluate(model, X, Y):
+    predictions = model.predict(X)
+    actual = np.argmax(Y, axis=1)
+    matrix = np.zeros((10, 10), dtype=int)
+
+    for i in range(len(actual)):
+        matrix[actual[i], predictions[i]] += 1
+
+    print("\nClassification Report")
+
+    for i in range(10):
+        tp = matrix[i, i]
+        fp = matrix[:, i].sum() - tp
+        fn = matrix[i, :].sum() - tp
+
+        precision = 0
+        recall = 0
+        f1 = 0
+
+        if tp + fp != 0:
+            precision = tp / (tp + fp)
+
+        if tp + fn != 0:
+            recall = tp / (tp + fn)
+
+        if precision + recall != 0:
+            f1 = 2 * precision * recall / (precision + recall)
+
+        print(f"Digit {i}: Precision = {precision:.2f}, "
+              f"Recall = {recall:.2f}, F1 = {f1:.2f}")
+
+    accuracy = np.mean(predictions == actual) * 100
+    print(f"\nTest Accuracy: {accuracy:.2f}%")
+    return matrix
+
+
+def plot_results(losses, matrix):
+    with plt.style.context("dark_background"):
+        plt.figure(figsize=(9, 4))
+        plt.plot(losses, color="#38BDF8")
+        plt.title("Training Loss")
+        plt.xlabel("Iteration")
+        plt.ylabel("Loss")
+        plt.grid(alpha=0.2)
+        plt.tight_layout()
+
+        plt.figure(figsize=(8, 7))
+        plt.imshow(matrix, cmap="Blues")
+        plt.colorbar()
+        plt.title("Confusion Matrix")
+        plt.xlabel("Predicted Digit")
+        plt.ylabel("Actual Digit")
+        plt.xticks(range(10))
+        plt.yticks(range(10))
+
+        for i in range(10):
+            for j in range(10):
+                if matrix[i, j] > matrix.max() / 2:
+                    color = "white"
+                else:
+                    color = "black"
+
+                plt.text(j, i, matrix[i, j],
+                         ha="center", va="center", color=color)
+
+        plt.tight_layout()
+        plt.show()
+
+
+if __name__ == "__main__":
+    np.random.seed(42)
+
+    X_train, Y_train, X_val, Y_val, X_test, Y_test = load_data()
+
+    print("Train:", X_train.shape, Y_train.shape)
+    print("Val:", X_val.shape, Y_val.shape)
+    print("Test:", X_test.shape, Y_test.shape)
+
+    hidden_layers = []
+    n = int(input("Enter number of hidden layers: "))
+
+    for i in range(n):
+        neurons = int(input(f"Enter neurons in layer {i + 1}: "))
+        hidden_layers.append(neurons)
+
+    activation = input("Enter activation (sigmoid/relu): ").strip().lower()
+
+    while activation not in ["sigmoid", "relu"]:
+        activation = input("Enter sigmoid or relu: ").strip().lower()
+
+    iterations = int(input("Enter number of iterations: "))
+    learning_rate = float(input("Enter learning rate: "))
+
+    model = NeuralNetwork(64, hidden_layers, 10, activation)
+
+    # Training
+    losses = model.fit(X_train, Y_train, iterations, learning_rate)
+
+    # Evaluation
+    print(f"\nTraining Accuracy: {model.accuracy(X_train, Y_train):.2f}%")
+    print(f"Validation Accuracy: {model.accuracy(X_val, Y_val):.2f}%")
+
+    matrix = evaluate(model, X_test, Y_test)
+
+    # Predict a random image
+    index = np.random.randint(len(X_test))
+
+    print("\nActual digit:", np.argmax(Y_test[index]))
+    model.predict(X_test[index])
+
+    plt.imshow(X_test[index].reshape(8, 8), cmap="gray")
+    plt.title("Test Image")
+    plt.axis("off")
+    plt.show()
+
+    plot_results(losses, matrix)
