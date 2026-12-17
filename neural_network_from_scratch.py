@@ -91,7 +91,7 @@ class NeuralNetwork:
         self.hidden_layers = hidden_layers
         self.output_size = output_size
         self.activation = activation
-        self.z_values = []
+        
 
         # smaller weights help the network learn better
         if activation == "relu":
