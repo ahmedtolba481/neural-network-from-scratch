@@ -91,53 +91,44 @@ if __name__ == "__main__":
     print("Test: ", X_test.shape, Y_test.shape)
 
 
-
-
 class NeuralNetwork:
     def __init__(self, input_size, hidden_layers, output_size, activation="sigmoid"):
         self.input_size = input_size
         self.hidden_layers = hidden_layers
         self.output_size = output_size
         self.activation = activation
-        self.learning_rate = learning_rate
         self.z_values = []
 
         layer_sizes = [input_size] + hidden_layers + [output_size]
 
-        
-
         self.weights = []
         self.biases = []
 
-        for i in range(len(layer_sizes)-1):
-            next_layer_size = layer_sizes[i+1]
+        for i in range(len(layer_sizes) - 1):
+            next_layer_size = layer_sizes[i + 1]
             prev_layer_size = layer_sizes[i]
 
-            w=np.random.randn(prev_layer_size, next_layer_size) 
+            w = np.random.randn(prev_layer_size, next_layer_size)
             self.weights.append(w)
 
-            b=np.zeros((1, next_layer_size))
+            b = np.zeros((1, next_layer_size))
             self.biases.append(b)
-
-
-
-        
 
     def activation_function(self, z):
         if self.activation == "sigmoid":
-         return self.sigmoid(z)
+            return self.sigmoid(z)
         elif self.activation == "relu":
-            return self.relu(z)    
+            return self.relu(z)
 
     def sigmoid(self, z):
-     return 1 / (1 + np.exp(-z))  
+        return 1 / (1 + np.exp(-z))
+
     def relu(self, z):
-        return np.maximum(0, z)  
+        return np.maximum(0, z)
 
     def softmax(self, z):
-        expz=np.exp(z-np.max(z, axis=1, keepdims=True))
-        return expz/np.sum(expz, axis=1, keepdims=True)
-
+        expz = np.exp(z - np.max(z, axis=1, keepdims=True))
+        return expz / np.sum(expz, axis=1, keepdims=True)
 
     def forward(self, X):
         layer_scores = X
@@ -145,14 +136,9 @@ class NeuralNetwork:
         self.activation_values = [X]
 
         for i in range(len(self.weights)):
-            z=np.dot(layer_scores, self.weights[i]) + self.biases[i]
+            z = np.dot(layer_scores, self.weights[i]) + self.biases[i]
             layer_scores = self.softmax(z) if i == len(self.weights) - 1 else self.activation_function(z)
             self.z_values.append(z)
             self.activation_values.append(layer_scores)
 
         return layer_scores
-        
-
-
-
-
