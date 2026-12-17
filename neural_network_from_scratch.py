@@ -142,3 +142,42 @@ class NeuralNetwork:
             self.activation_values.append(layer_scores)
 
         return layer_scores
+
+    def activation_derivative(self, z, a):
+        if self.activation == "sigmoid":
+            return a * (1 - a)
+        elif self.activation == "relu":
+            return (z > 0).astype(float)
+            
+    def back_propagation(self, Y):
+        d_weights = [None] * len(self.weights)
+        d_biases = [None] * len(self.weights)
+        A_output = self.activation_values[-1]
+        dLdZ = (A_output - Y)
+        
+        for i in reversed(range(len(self.weights))):
+            A_previous = self.activation_values[i]
+            d_weights[i] = (A_previous.T @ dLdZ) / Y.shape[0]
+            d_biases[i] = (np.sum(dLdZ, axis=0, keepdims=True)) / Y.shape[0]
+            if i > 0:
+                dA_previous = dLdZ @ self.weights[i].T
+                Z_previous = self.z_values[i - 1]
+                dLdZ = (dA_previous * self.activation_derivative(Z_previous, A_previous))
+        return d_weights, d_biases
+
+    def cross_entropy(self, A, Y):
+        return -np.sum(Y * np.log(A + 1e-12)) / Y.shape[0]
+
+    def fit(self, X, Y, iterations, learning_rate):
+        losses = []
+        for it in range(iterations):
+            A_output = self.forward(X)
+            loss = self.cross_entropy(A_output, Y)
+            d_weights, d_biases = self.back_propagation(Y)
+            for i in range(len(self.weights)):
+                self.weights[i] -= learning_rate * d_weights[i]
+                self.biases[i]  -= learning_rate * d_biases[i]
+            losses.append(loss)
+            if it % 100 == 0:
+                print(f"iteration {it}: loss = {loss:.4f}")
+        return losses
