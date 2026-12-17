@@ -14,7 +14,6 @@ def run_eda(X, y):
     print("Images per class:", counts)
 
     with plt.style.context("dark_background"):
-        # One sample of each digit (top) and its average image (bottom)
         fig, axes = plt.subplots(2, 10, figsize=(12, 4))
         fig.suptitle("Sample digits (top) and average images (bottom)")
         for c in range(10):
@@ -62,8 +61,6 @@ def load_data(show_eda=True, seed=42):
     digits = load_digits()
     print("Total images:", len(digits.data))
     X, y = clean(digits.data, digits.target)
-
-    # Split each class separately to keep the class proportions
     rng = np.random.default_rng(seed)
     train, val, test = [], [], []
 
