@@ -34,14 +34,6 @@ def run_eda(X, y):
         plt.grid(axis="y", alpha=0.2)
         plt.tight_layout()
 
-        plt.figure(figsize=(9, 4))
-        plt.hist(X.ravel(), bins=np.arange(18) - 0.5, color="#38BDF8", edgecolor="#0F172A")
-        plt.title("Training pixel intensity distribution")
-        plt.xlabel("Pixel intensity")
-        plt.ylabel("Frequency")
-        plt.xticks(range(17))
-        plt.grid(axis="y", alpha=0.2)
-        plt.tight_layout()
         plt.show()
 
 
