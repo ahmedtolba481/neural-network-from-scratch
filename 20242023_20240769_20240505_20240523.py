@@ -2,13 +2,13 @@ import matplotlib.pyplot as plt
 import numpy as np
 from sklearn.datasets import load_digits
 
-CLASS_NAMES = [str(i) for i in range(10)]
+class_names = [str(i) for i in range(10)]
 
-def run_eda(X, y):
-    print("Training images:", len(X))
+def run_eda(x, y):
+    print("Training images:", len(x))
     print("Image dimensions: 8 x 8")
-    print("Shape:", X.shape)
-    print("Pixel range:", X.min(), "to", X.max())
+    print("Shape:", x.shape)
+    print("Pixel range:", x.min(), "to", x.max())
     counts = np.bincount(y, minlength=10)
     print("Images per class:", counts)
 
@@ -16,14 +16,14 @@ def run_eda(X, y):
         fig, axes = plt.subplots(2, 10, figsize=(12, 4))
         fig.suptitle("Sample digits (top) and average images (bottom)")
         for c in range(10):
-            axes[0, c].imshow(X[y == c][0].reshape(8, 8), cmap="gray", vmin=0, vmax=16)
-            axes[1, c].imshow(X[y == c].mean(axis=0).reshape(8, 8), cmap="gray", vmin=0, vmax=16)
+            axes[0, c].imshow(x[y == c][0].reshape(8, 8), cmap="gray", vmin=0, vmax=16)
+            axes[1, c].imshow(x[y == c].mean(axis=0).reshape(8, 8), cmap="gray", vmin=0, vmax=16)
             axes[0, c].set_title(c)
             axes[0, c].axis("off")
             axes[1, c].axis("off")
         fig.tight_layout()
         plt.figure(figsize=(9, 4))
-        bars = plt.bar(CLASS_NAMES, counts, color="#38BDF8")
+        bars = plt.bar(class_names, counts, color="#38BDF8")
         plt.bar_label(bars, padding=3)
         plt.ylim(0, counts.max() * 1.15)
         plt.title("Training images per class")
@@ -33,19 +33,19 @@ def run_eda(X, y):
         plt.tight_layout()
         plt.show()
 
-def clean(X, y):
-    bad = np.isnan(X).any(axis=1) | (X.max(axis=1) == X.min(axis=1))
+def clean(x, y):
+    bad = np.isnan(x).any(axis=1) | (x.max(axis=1) == x.min(axis=1))
     print("Missing or blank images:", int(bad.sum()))
-    X, y = X[~bad], y[~bad]
-    _, first = np.unique(X, axis=0, return_index=True)
-    print("Duplicate images:", len(X) - len(first))
+    x, y = x[~bad], y[~bad]
+    _, first = np.unique(x, axis=0, return_index=True)
+    print("Duplicate images:", len(x) - len(first))
     first.sort()
-    return X[first], y[first]
+    return x[first], y[first]
 
 def load_data(show_eda=True, seed=42):
     digits = load_digits()
     print("Total images:", len(digits.data))
-    X, y = clean(digits.data, digits.target)
+    x, y = clean(digits.data, digits.target)
     rng = np.random.default_rng(seed)
     train, val, test = [], [], []
     for c in range(10):
@@ -59,10 +59,10 @@ def load_data(show_eda=True, seed=42):
     val = rng.permutation(val)
     test = rng.permutation(test)
     if show_eda:
-        run_eda(X[train], y[train])
-    X = X / 16.0
-    Y = np.eye(10)[y]
-    return X[train], Y[train], X[val], Y[val], X[test], Y[test]
+        run_eda(x[train], y[train])
+    x = x / 16.0
+    y = np.eye(10)[y]
+    return x[train], y[train], x[val], y[val], x[test], y[test]
 
 class NeuralNetwork:
     def __init__(self, input_size, hidden_layers, output_size, activation="sigmoid"):
@@ -101,10 +101,10 @@ class NeuralNetwork:
         expz = np.exp(z - np.max(z, axis=1, keepdims=True))
         return expz / np.sum(expz, axis=1, keepdims=True)
 
-    def forward(self, X):
-        layer_scores = X
+    def forward(self, x):
+        layer_scores = x
         self.z_values = []
-        self.activation_values = [X]
+        self.activation_values = [x]
         for i in range(len(self.weights)):
             z = np.dot(layer_scores, self.weights[i]) + self.biases[i]
             layer_scores = self.softmax(z) if i == len(self.weights) - 1 else self.activation_function(z)
@@ -118,30 +118,30 @@ class NeuralNetwork:
         elif self.activation == "relu":
             return (z > 0).astype(float)
             
-    def back_propagation(self, Y):
+    def back_propagation(self, y):
         d_weights = [None] * len(self.weights)
         d_biases = [None] * len(self.weights)
-        A_output = self.activation_values[-1]
-        dLdZ = (A_output - Y)
+        a_output = self.activation_values[-1]
+        dldz = (a_output - y)
         for i in reversed(range(len(self.weights))):
-            A_previous = self.activation_values[i]
-            d_weights[i] = (A_previous.T @ dLdZ) / Y.shape[0]
-            d_biases[i] = (np.sum(dLdZ, axis=0, keepdims=True)) / Y.shape[0]
+            a_previous = self.activation_values[i]
+            d_weights[i] = (a_previous.T @ dldz) / y.shape[0]
+            d_biases[i] = (np.sum(dldz, axis=0, keepdims=True)) / y.shape[0]
             if i > 0:
-                dA_previous = dLdZ @ self.weights[i].T
-                Z_previous = self.z_values[i - 1]
-                dLdZ = (dA_previous * self.activation_derivative(Z_previous, A_previous))
+                da_previous = dldz @ self.weights[i].T
+                z_previous = self.z_values[i - 1]
+                dldz = (da_previous * self.activation_derivative(z_previous, a_previous))
         return d_weights, d_biases
 
-    def cross_entropy(self, A, Y):
-        return -np.sum(Y * np.log(A + 1e-12)) / Y.shape[0]
+    def cross_entropy(self, a, y):
+        return -np.sum(y * np.log(a + 1e-12)) / y.shape[0]
 
-    def fit(self, X, Y, iterations, learning_rate):
+    def fit(self, x, y, iterations, learning_rate):
         losses = []
         for it in range(iterations):
-            A_output = self.forward(X)
-            loss = self.cross_entropy(A_output, Y)
-            d_weights, d_biases = self.back_propagation(Y)
+            a_output = self.forward(x)
+            loss = self.cross_entropy(a_output, y)
+            d_weights, d_biases = self.back_propagation(y)
             for i in range(len(self.weights)):
                 self.weights[i] -= learning_rate * d_weights[i]
                 self.biases[i]  -= learning_rate * d_biases[i]
@@ -150,23 +150,23 @@ class NeuralNetwork:
                 print(f"iteration {it}: loss = {loss:.4f}")
         return losses
 
-    def predict(self, X):
-        if X.ndim == 1:
-            X = X.reshape(1, -1)
-        output = self.forward(X)
+    def predict(self, x):
+        if x.ndim == 1:
+            x = x.reshape(1, -1)
+        output = self.forward(x)
         predictions = np.argmax(output, axis=1)
         if len(predictions) == 1:
             print("Predicted digit:", predictions[0])
         return predictions
 
-    def accuracy(self, X, Y):
-        predictions = self.predict(X)
-        actual = np.argmax(Y, axis=1)
+    def accuracy(self, x, y):
+        predictions = self.predict(x)
+        actual = np.argmax(y, axis=1)
         return np.mean(predictions == actual) * 100
 
-def evaluate(model, X, Y):
-    predictions = model.predict(X)
-    actual = np.argmax(Y, axis=1)
+def evaluate(model, x, y):
+    predictions = model.predict(x)
+    actual = np.argmax(y, axis=1)
     matrix = np.zeros((10, 10), dtype=int)
     for i in range(len(actual)):
         matrix[actual[i], predictions[i]] += 1
@@ -220,10 +220,10 @@ def plot_results(losses, matrix):
 
 if __name__ == "__main__":
     np.random.seed(42)
-    X_train, Y_train, X_val, Y_val, X_test, Y_test = load_data()
-    print("Train:", X_train.shape, Y_train.shape)
-    print("Val:", X_val.shape, Y_val.shape)
-    print("Test:", X_test.shape, Y_test.shape)
+    x_train, y_train, x_val, y_val, x_test, y_test = load_data()
+    print("Train:", x_train.shape, y_train.shape)
+    print("Val:", x_val.shape, y_val.shape)
+    print("Test:", x_test.shape, y_test.shape)
     hidden_layers = []
     n = int(input("Enter number of hidden layers: "))
     for i in range(n):
@@ -235,14 +235,14 @@ if __name__ == "__main__":
     iterations = int(input("Enter number of iterations: "))
     learning_rate = float(input("Enter learning rate: "))
     model = NeuralNetwork(64, hidden_layers, 10, activation)
-    losses = model.fit(X_train, Y_train, iterations, learning_rate)
-    print(f"\nTraining Accuracy: {model.accuracy(X_train, Y_train):.2f}%")
-    print(f"Validation Accuracy: {model.accuracy(X_val, Y_val):.2f}%")
-    matrix = evaluate(model, X_test, Y_test)
-    index = np.random.randint(len(X_test))
-    print("\nActual digit:", np.argmax(Y_test[index]))
-    model.predict(X_test[index])
-    plt.imshow(X_test[index].reshape(8, 8), cmap="gray")
+    losses = model.fit(x_train, y_train, iterations, learning_rate)
+    print(f"\nTraining Accuracy: {model.accuracy(x_train, y_train):.2f}%")
+    print(f"Validation Accuracy: {model.accuracy(x_val, y_val):.2f}%")
+    matrix = evaluate(model, x_test, y_test)
+    index = np.random.randint(len(x_test))
+    print("\nActual digit:", np.argmax(y_test[index]))
+    model.predict(x_test[index])
+    plt.imshow(x_test[index].reshape(8, 8), cmap="gray")
     plt.title("Test Image")
     plt.axis("off")
     plt.show()
