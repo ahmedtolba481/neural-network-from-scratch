@@ -107,7 +107,10 @@ class NeuralNetwork:
         self.activation_values = [x]
         for i in range(len(self.weights)):
             z = np.dot(layer_scores, self.weights[i]) + self.biases[i]
-            layer_scores = self.softmax(z) if i == len(self.weights) - 1 else self.activation_function(z)
+            if i == len(self.weights) - 1:
+                layer_scores = self.softmax(z)
+            else:
+                layer_scores = self.activation_function(z)
             self.z_values.append(z)
             self.activation_values.append(layer_scores)
         return layer_scores
@@ -170,7 +173,7 @@ def evaluate(model, x, y):
     matrix = np.zeros((10, 10), dtype=int)
     for i in range(len(actual)):
         matrix[actual[i], predictions[i]] += 1
-    print("\nClassification Report")
+    print("\n Report")
     for i in range(10):
         tp = matrix[i, i]
         fp = matrix[:, i].sum() - tp
@@ -187,7 +190,7 @@ def evaluate(model, x, y):
         print(f"Digit {i}: Precision = {precision:.2f}, "
               f"Recall = {recall:.2f}, F1 = {f1:.2f}")
     accuracy = np.mean(predictions == actual) * 100
-    print(f"\nTest Accuracy: {accuracy:.2f}%")
+    print(f"\n Accuracy: {accuracy:.2f}%")
     return matrix
 
 def plot_results(losses, matrix):
